@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Fraction Numbers — English & Arabic</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    :root{
+      --green-900: #064e3b;
+      --green-700: #046c57;
+      --accent: #a7f3d0;
+    }
+    html,body{height:100%;margin:0;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; background: linear-gradient(180deg, #062f23 0%, #093b2d 100%); color: #e6fff7;}
+    .container{max-width:1100px;margin:28px auto;padding:28px;background: linear-gradient(180deg, rgba(2,6,5,0.15), rgba(2,6,5,0.06));border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,0.5);}
+    header{display:flex;align-items:center;gap:18px}
+    .logo{width:64px;height:64px;border-radius:10px;background:linear-gradient(135deg,var(--green-700),var(--green-900));display:flex;justify-content:center;align-items:center;font-weight:700;font-size:20px}
+
+    h1{
+      margin:0;
+      font-size:28px;
+      color:#a7f3d0;
+      text-shadow:0 0 8px #34d399,0 0 16px #10b981,0 0 24px #059669;
+      animation:glow 2s ease-in-out infinite alternate;
+    }
+    @keyframes glow {
+      from {
+        text-shadow:0 0 6px #34d399,0 0 12px #10b981,0 0 20px #059669;
+      }
+      to {
+        text-shadow:0 0 12px #6ee7b7,0 0 24px #34d399,0 0 36px #10b981;
+      }
+    }
+
+    p.lead{margin:6px 0 18px;color:var(--accent)}
+
+    .card{background:rgba(255,255,255,0.03);padding:16px;border-radius:10px}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px 10px;border-bottom:1px dashed rgba(255,255,255,0.04);text-align:left}
+    th{font-weight:700}
+    .arabic{direction:rtl;font-family:'Amiri', 'Noto Naskh Arabic', serif;font-size:20px}
+
+    .quiz-btn{background:var(--green-700);border:none;padding:8px 12px;border-radius:8px;color:white;cursor:pointer;margin:2px}
+
+    .sky{position:fixed;left:0;top:0;right:0;bottom:0;pointer-events:none;overflow:hidden}
+    .star{position:absolute;width:6px;height:6px;background:linear-gradient(45deg,#fff,#c8ffd4);border-radius:50%;opacity:0;transform:translateY(-10px);animation:fall 3s linear infinite}
+    @keyframes fall{0%{opacity:0;transform:translateY(-10vh) scale(.2)}10%{opacity:1}100%{opacity:0;transform:translateY(110vh) scale(0.6)}}
+
+    @media print{
+      body{background:white;color:black}
+      .container{box-shadow:none;background:transparent}
+      .sky, .controls{display:none}
+    }
+
+    .controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+    .small{font-size:13px;color:var(--accent)}
+  </style>
+</head>
+<body>
+  <div class="sky" aria-hidden="true"></div>
+  <div class="container">
+    <header>
+      <img src="LOGO SDIT 2023.png" alt="Logo"  style="width:64px; height:64px; border-radius:50%; object-fit:cover; box-shadow: 0 0 10px 4px yellow;">
+      <div>
+        <h1>Fraction Numbers — English & Arabic</h1>
+        <p class="lead">Interactive guide to fractions with English & Arabic labels — printable and downloadable as Excel.</p>
+      </div>
+    </header>
+
+    <div class="controls">
+      <button class="quiz-btn" id="start-quiz">Start Small Quiz</button>
+      <button class="quiz-btn" id="export-xlsx">Download Excel</button>
+      <button class="quiz-btn" id="print-pdf">Print / Save as PDF</button>
+      <div style="margin-left:auto" class="small">RUMAH BELAJAR SDIT TIHAMAH</div>
+    </div>
+
+    <section class="card">
+      <h2 id="table-heading">Common Fractions (English & Arabic)</h2>
+      <table id="fraction-table" role="table">
+        <thead>
+          <tr><th>Fraction</th><th>English</th><th>🔊</th><th>العربية (Arabic)</th><th>Decimal</th><th>Percent</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <div class="card" style="margin-top:16px">
+      <h3>Quiz</h3>
+      <div id="quiz-area">Press <em>Start Small Quiz</em> to try the new questions.</div>
+    </div>
+  </div>
+
+  <script>
+    const fractions = [
+      {num:1, den:2}, {num:1, den:3}, {num:1, den:4}, {num:1, den:5}, {num:1, den:6}, {num:1, den:8}, {num:1, den:10},
+      {num:2, den:3}, {num:3, den:4}, {num:5, den:6}, {num:7, den:8}, {num:3, den:2}, {num:7, den:4}
+    ];
+
+    function fractionToWords(n,d){
+      const ord = {2:'half',3:'third',4:'quarter',5:'fifth',6:'sixth',7:'seventh',8:'eighth',9:'ninth',10:'tenth',12:'twelfth'};
+      if(n===1){ return `one ${ord[d] ? ord[d] : 'over ' + d}`; }
+      if(n>d){ const whole = Math.floor(n/d); const rem = n % d; if(rem===0) return `${whole}`; return `${whole} and ${rem}/${d}`; }
+      return `${n}/${d}`;
+    }
+
+    function fractionToArabic(n,d){
+      const arNum = {1:'وَاحِدٌ',2:'اِثْنَانِ',3:'ثَلَاثَةٌ',4:'أَرْبَعَةٌ',5:'خَمْسَةٌ',6:'سِتَّةٌ',7:'سَبْعَةٌ'};
+      const arDen = {2:'نِصْفٌ',3:'ثُلُثٌ',4:'رُبْعٌ',5:'خُمْسٌ',6:'سُدْسٌ',7:'سُبْعٌ',8:'ثُمُنٌ',10:'عُشْرٌ'};
+      if(n===1 && arDen[d]) return arDen[d];
+      if(arNum[n] && arDen[d]) return `${arNum[n]} ${arDen[d]}`;
+      return `${n}/${d}`;
+    }
+
+   function speak(text, lang){
+  // hentikan semua suara yang sedang dimainkan
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = lang;
+  window.speechSynthesis.speak(utter);
+
+    }
+
+    const tbody = document.querySelector('#fraction-table tbody');
+    fractions.forEach(f=>{
+      const dec = (f.num/f.den);
+      const pct = (dec*100).toFixed(2) + '%';
+      const eng = fractionToWords(f.num,f.den);
+      const arb = fractionToArabic(f.num,f.den);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${f.num}/${f.den}</td>
+                      <td>${eng}</td>
+                      <td><button class="quiz-btn" onclick="speak('${eng}','en-US')">🔊</button></td>
+                      <td class="arabic">${arb}</td>
+                      <td>${dec.toFixed(4)}</td><td>${pct}</td>`;
+      tr.addEventListener('click', ()=>{
+        speak(eng,'en-US');
+      });
+      tbody.appendChild(tr);
+    });
+
+    document.getElementById('export-xlsx').addEventListener('click', ()=>{
+      const wb = XLSX.utils.book_new();
+      const et = document.getElementById('fraction-table');
+      const ws1 = XLSX.utils.table_to_sheet(et);
+      XLSX.utils.book_append_sheet(wb, ws1, 'Fractions');
+      const wbout = XLSX.write(wb,{bookType:'xlsx',type:'array'});
+      const blob = new Blob([wbout],{type:'application/octet-stream'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='fraction-numbers.xlsx'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('print-pdf').addEventListener('click', ()=>{ window.print(); });
+
+    const quizArea = document.getElementById('quiz-area');
+    document.getElementById('start-quiz').addEventListener('click', ()=>startQuiz());
+
+    function startQuiz(){
+      const questions = [
+        {q:"What is 1/2 in decimal?", a:"0.5"},
+        {q:"What is 3/4 in decimal?", a:"0.75"},
+        {q:"What is 1/5 in percent?", a:"20%"},
+        {q:"How do you say 1/4 in English?", a:"one quarter"},
+        {q:"What is 2/3 in percent (approx)?", a:"66.67%"}
+      ];
+      let score = 0; let q = 0; quizArea.innerHTML='';
+      askNext();
+      function askNext(){
+        if(q>=questions.length){ quizArea.innerHTML=`Quiz finished — score: ${score}/${questions.length}`; return; }
+        const cur = questions[q];
+        quizArea.innerHTML = `<div>Question ${q+1}: ${cur.q}</div>`+
+          `<div style="margin-top:8px"><input id="ans" placeholder="Your answer" style="padding:8px;border-radius:6px;border:none;min-width:140px" /> <button class="quiz-btn" id="check">Check</button></div>`;
+        document.getElementById('check').addEventListener('click', ()=>{
+          const val = document.getElementById('ans').value.trim();
+          if(val.toLowerCase() === cur.a.toLowerCase()){ score++; alert('Correct!'); } else { alert('Wrong. Correct: '+cur.a); }
+          q++; askNext();
+        });
+      }
+    }
+
+    const sky = document.querySelector('.sky');
+    function makeStar(){
+      const s = document.createElement('div'); s.className='star';
+      s.style.left = Math.random()*100 + '%';
+      s.style.animationDuration = (2 + Math.random()*3) + 's';
+      s.style.top = (-5 - Math.random()*10) + 'vh';
+      s.style.opacity = Math.random()*0.9;
+      s.style.transform = 'scale(' + (0.3+Math.random()*0.8) + ')';
+      sky.appendChild(s);
+      setTimeout(()=>s.remove(), 6000);
+    }
+    setInterval(makeStar, 700);
+  </script>
+</body>
+</html>
